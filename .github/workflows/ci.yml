@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main, feat/painel-financeiro]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Backend, interface e navegador
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: demo_painel_test
+          POSTGRES_USER: dashboard
+          POSTGRES_PASSWORD: dashboard-local
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dashboard -d demo_painel_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: demo_painel_test
+      DB_USERNAME: dashboard
+      DB_PASSWORD: dashboard-local
+
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v7
+
+      - name: Preparar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, mbstring, pdo_pgsql, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.15.0'
+          cache: npm
+
+      - name: Criar ambiente de testes
+        run: cp .env.example .env.testing
+
+      - name: Validar Composer
+        run: composer validate --strict
+
+      - name: Instalar dependências PHP
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Gerar chave da aplicação
+        run: echo "APP_KEY=$(php artisan key:generate --show --env=testing)" >> "$GITHUB_ENV"
+
+      - name: Verificar estilo PHP
+        run: vendor/bin/pint --test
+
+      - name: Testar API e regras de negócio
+        run: php artisan test
+
+      - name: Instalar dependências JavaScript
+        run: npm ci
+
+      - name: Auditar dependências JavaScript
+        run: npm audit --audit-level=moderate
+
+      - name: Verificar código JavaScript
+        run: npm run lint
+
+      - name: Testar interface
+        run: npm run test:unit
+
+      - name: Compilar interface
+        run: npm run build
+
+      - name: Instalar navegador de teste
+        run: npx playwright install --with-deps chromium
+
+      - name: Testar fluxo no navegador
+        run: npm run test:e2e

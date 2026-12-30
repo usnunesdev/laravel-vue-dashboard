@@ -4,14 +4,37 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "lint": "eslint resources/js --max-warnings=0",
+        "test:unit": "vitest run",
+        "test:e2e": "php artisan migrate:fresh --seed --env=testing && playwright test"
     },
     "devDependencies": {
+        "@playwright/test": "^1.66.1",
         "@tailwindcss/vite": "^4.0.0",
+        "@vitejs/plugin-vue": "^6.1.2",
+        "@vue/test-utils": "^2.6.0",
         "axios": "^1.11.0",
         "concurrently": "^9.0.1",
+        "eslint": "^10.17.0",
+        "eslint-plugin-vue": "^10.14.0",
+        "globals": "^17.15.1",
+        "jsdom": "^29.1.1",
         "laravel-vite-plugin": "^2.0.0",
         "tailwindcss": "^4.0.0",
-        "vite": "^7.0.7"
-    }
+        "vite": "^7.0.7",
+        "vitest": "^5.1.2"
+    },
+    "dependencies": {
+        "chart.js": "^4.6.4",
+        "vue": "^3.5.48"
+    },
+    "overrides": {
+        "minimatch": "^11.0.8",
+        "glob": "^14.0.9"
+    },
+    "engines": {
+        "node": ">=24.15.0"
+    },
+    "name": "laravel-vue-dashboard"
 }
